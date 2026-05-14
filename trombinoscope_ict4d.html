@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trombinoscope ICT4D L2 - NRH</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050510; --bg2: #0c0c20; --surface: #121228;
+  --border: rgba(120,110,255,0.15); --text: #f0f0ff;
+  --text2: #8a8ab0; --accent: #7c6fff; --accent2: #ff6b9d;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+
+.app-container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+.logo h1 { font-family: 'Syne', sans-serif; font-size: 1.6rem; background: linear-gradient(to right, #7c6fff, #ff6b9d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.acad-info { font-size: 0.8rem; color: var(--text2); letter-spacing: 1px; }
+
+.btn { padding: .7rem 1.2rem; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; transition: .3s; display: flex; align-items: center; gap: .5rem; font-size: 0.85rem; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-secondary { background: var(--surface); color: white; border: 1px solid var(--border); }
+.btn-edit { background: #ffd700; color: #000; margin-bottom: 5px; width: 100%; justify-content: center; }
+.btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+/* --- GRILLE & CARDS --- */
+.student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2rem; perspective: 1200px; margin-top: 2rem; }
+.flip-card { height: 380px; cursor: pointer; transition: transform 0.3s ease; }
+.flip-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+.flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+.card-front, .card-back { 
+  position: absolute; width: 100%; height: 100%; backface-visibility: hidden; 
+  border-radius: 24px; border: 1px solid var(--border); padding: 1.5rem; 
+  display: flex; flex-direction: column; align-items: center; justify-content: center; 
+}
+.card-front { background: var(--surface); }
+.card-back { background: var(--bg2); transform: rotateY(180deg); border-color: var(--accent); justify-content: space-between; }
+
+/* --- AJUSTEMENT AUTOMATIQUE DES PHOTOS --- */
+.avatar { 
+  width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--accent); 
+  overflow: hidden; margin-bottom: 1rem; background: #000; 
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+}
+
+.avatar img { 
+  width: 100%; height: 100%; 
+  /* "cover" remplit le cercle, "object-position: top" évite de couper le haut de la tête */
+  object-fit: cover; 
+  object-position: center top; 
+  display: block;
+}
+
+/* Fallback si l'image ne charge pas ou est absente */
+.avatar-placeholder {
+    width: 100%; height: 100%; display: flex; align-items: center; 
+    justify-content: center; background: linear-gradient(45deg, var(--bg2), var(--accent));
+    font-size: 3rem; font-weight: 800; color: white;
+}
+
+.name-tag { font-family: 'Syne'; font-size: 1.2rem; text-transform: uppercase; text-align: center; margin-top: 10px;}
+.sub-tag { color: var(--text2); font-size: 0.9rem; margin-top: 5px; }
+
+/* --- MODE LIVRE (AMÉLIORÉ) --- */
+#bookOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 2000; flex-direction: column; align-items: center; justify-content: center; }
+.book-viewport { width: min(1000px, 95vw); height: 600px; background: #fff; border-radius: 4px; position: relative; box-shadow: 0 50px 100px rgba(0,0,0,0.5); overflow: hidden; }
+.book-slider { display: flex; height: 100%; transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1); }
+.double-page { min-width: 100%; height: 100%; display: flex; }
+.p-left, .p-right { flex: 1; height: 100%; padding: 2.5rem; display: flex; flex-direction: column; color: #1a1a1a; position: relative; justify-content: center; }
+.p-left { border-right: 1px solid #eee; background: #fdfdfd; align-items: center; overflow: hidden;}
+
+/* Photo dans le livre : on utilise 'contain' pour être SÛR de voir tout le monde */
+.big-img-container {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    background: #f0f0f0; border-radius: 8px; overflow: hidden;
+}
+.big-img { 
+  max-width: 100%; max-height: 100%; object-fit: contain;
+}
+
+.book-info h1 { font-family: 'Syne'; font-size: 2.2rem; color: #000; margin: 0.5rem 0; line-height: 1.1; text-transform: uppercase; }
+.book-info .b-mat { color: var(--accent2); font-weight: bold; font-size: 1rem; }
+
+/* Formulaire */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2500; align-items: center; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--bg2); width: min(450px, 90%); padding: 2rem; border-radius: 20px; border: 1px solid var(--border); }
+.modal input, .modal select { width: 100%; padding: .8rem; margin-top: .8rem; background: var(--bg); border: 1px solid var(--border); color: white; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="logo">
+      <h1>ICT4D L2 - NRH</h1>
+      <p class="acad-info">ANNÉE ACADÉMIQUE 2025/2026</p>
+    </div>
+    <div style="display:flex; gap:1rem">
+      <button class="btn btn-secondary" onclick="openBook()">📖 Mode Album</button>
+      <button class="btn btn-primary" onclick="openModal()">+ Ajouter un étudiant</button>
+    </div>
+  </header>
+
+  <div id="studentGrid" class="student-grid"></div>
+</div>
+
+<div class="modal-bg" id="formModal">
+  <div class="modal">
+    <h2 id="modalTitle" style="margin-bottom:1rem; font-family:'Syne'">Nouveau Profil</h2>
+    <input type="text" id="inN" placeholder="NOM">
+    <input type="text" id="inP" placeholder="Prénom">
+    <input type="text" id="inM" placeholder="Matricule">
+    <input type="text" id="inS" placeholder="Spécialité">
+    <select id="inG"><option>Groupe 1</option><option>Groupe 2</option></select>
+    <input type="text" id="inI" placeholder="URL de la photo (Lien direct)">
+    <div style="display:flex; gap:1rem; margin-top:1.5rem">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" style="flex:1" onclick="save()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div id="bookOverlay">
+  <button class="btn btn-secondary" style="position:absolute; top:30px; right:30px; z-index:3000" onclick="closeBook()">Quitter ✕</button>
+  <div class="book-viewport">
+    <div class="book-spine"></div>
+    <div id="bookSlider" class="book-slider"></div>
+  </div>
+  <div style="margin-top:30px; display:flex; gap:3rem; align-items:center">
+    <button class="btn btn-primary" onclick="bookPrev()">Précédent</button>
+    <span id="pageCounter" style="color:white; font-family:'Syne'; font-size:1.2rem">0 / 0</span>
+    <button class="btn btn-primary" onclick="bookNext()">Suivant</button>
+  </div>
+</div>
+
+<script>
+let students = [];
+let currentBookIdx = 0;
+let editIdx = null;
+
+function render() {
+  const grid = document.getElementById('studentGrid');
+  if(students.length === 0) {
+    grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:5rem; color:var(--text2)">Aucun étudiant enregistré.</p>`;
+    return;
+  }
+  grid.innerHTML = students.map((s, i) => `
+    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+      <div class="flip-card-inner">
+        <div class="card-front">
+          <div class="avatar">
+            ${s.img ? `<img src="${s.img}" onerror="this.parentElement.innerHTML='<div class=\'avatar-placeholder\'>${s.n[0]}</div>'">` : `<div class="avatar-placeholder">${s.n[0]}</div>`}
+          </div>
+          <div class="name-tag">${s.n}</div>
+          <div class="sub-tag">${s.p}</div>
+        </div>
+        <div class="card-back" onclick="event.stopPropagation()">
+          <div style="width:100%">
+            <p style="font-size:0.7rem; color:var(--accent2)">MATRICULE</p>
+            <p style="font-weight:bold; margin-bottom:8px">${s.m || 'N/A'}</p>
+            <p style="font-size:0.7rem; color:var(--accent2)">GROUPE</p>
+            <p style="font-weight:bold">${s.g}</p>
+          </div>
+          <div style="width:100%">
+            <button class="btn btn-edit" onclick="editStudent(${i})">Modifier</button>
+            <button onclick="remove(${i})" style="width:100%; color:var(--accent2); background:none; border:none; cursor:pointer; font-size:0.7rem; margin-top:5px">Supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openModal() { 
+    editIdx = null; 
+    document.getElementById('modalTitle').innerText = "Nouveau Profil";
+    document.getElementById('inN').value = '';
+    document.getElementById('inP').value = '';
+    document.getElementById('inM').value = '';
+    document.getElementById('inS').value = '';
+    document.getElementById('inI').value = '';
+    document.getElementById('formModal').classList.add('open'); 
+}
+
+function closeModal() { document.getElementById('formModal').classList.remove('open'); }
+
+function save() {
+  const data = {
+    p: document.getElementById('inP').value,
+    n: document.getElementById('inN').value.toUpperCase(),
+    m: document.getElementById('inM').value,
+    s: document.getElementById('inS').value,
+    g: document.getElementById('inG').value,
+    img: document.getElementById('inI').value
+  };
+  if(editIdx !== null) students[editIdx] = data;
+  else students.push(data);
+  closeModal(); render();
+}
+
+function editStudent(i) {
+  editIdx = i;
+  const s = students[i];
+  document.getElementById('modalTitle').innerText = "Modifier Profil";
+  document.getElementById('inP').value = s.p;
+  document.getElementById('inN').value = s.n;
+  document.getElementById('inM').value = s.m;
+  document.getElementById('inS').value = s.s;
+  document.getElementById('inG').value = s.g;
+  document.getElementById('inI').value = s.img;
+  document.getElementById('formModal').classList.add('open');
+}
+
+function remove(i) { if(confirm("Supprimer ?")) { students.splice(i,1); render(); } }
+
+function openBook() { 
+    if(students.length === 0) return alert("Ajoutez des étudiants d'abord !");
+    document.getElementById('bookOverlay').style.display = 'flex'; 
+    buildBook(); 
+}
+
+function closeBook() { document.getElementById('bookOverlay').style.display = 'none'; }
+
+function buildBook() {
+  const slider = document.getElementById('bookSlider');
+  slider.innerHTML = students.map(s => `
+    <div class="double-page">
+      <div class="p-left">
+        <div class="big-img-container">
+            ${s.img ? `<img src="${s.img}" class="big-img">` : `<div style="font-size:8rem; font-weight:800; color:#ccc">${s.n[0]}</div>`}
+        </div>
+      </div>
+      <div class="p-right">
+        <div class="book-info">
+          <div class="b-mat">${s.m}</div>
+          <h1>${s.n}</h1>
+          <h2>${s.p}</h2>
+          <p style="margin-top:20px; color:#555">Spécialité: ${s.s}</p>
+          <p style="color:#555">Classe: ${s.g}</p>
+          <div style="position: absolute; bottom: 20px; font-size: 0.7rem; color: #aaa; text-transform: uppercase;">ICT4D L2 - SESSION 2025/2026</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  currentBookIdx = 0; updateBookPos();
+}
+
+function updateBookPos() {
+  document.getElementById('bookSlider').style.transform = `translateX(-${currentBookIdx * 100}%)`;
+  document.getElementById('pageCounter').innerText = `${currentBookIdx + 1} / ${students.length}`;
+}
+
+function bookNext() { if(currentBookIdx < students.length - 1) { currentBookIdx++; updateBookPos(); } }
+function bookPrev() { if(currentBookIdx > 0) { currentBookIdx--; updateBookPos(); } }
+
+render();
+</script>
+</body>
+</html>
